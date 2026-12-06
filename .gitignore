@@ -8,6 +8,3 @@ wheels/
 
 # Virtual environments
 .venv
-
-# Generated artifacts (rebuild with the ingestion step)
-data/index/
