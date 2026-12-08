@@ -883,12 +883,14 @@ source = { editable = "." }
 dependencies = [
     { name = "numpy" },
     { name = "sentence-transformers" },
+    { name = "transformers" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "numpy", specifier = ">=2.5.5" },
     { name = "sentence-transformers", specifier = ">=6.3.0" },
+    { name = "transformers", specifier = ">=5.27.0" },
 ]
 
 [[package]]
