@@ -137,7 +137,23 @@ def generate_answer(
     return tokenizer.decode(new_tokens, skip_special_tokens=True)
 
 
-LLM_NAME = "Qwen/Qwen3-1.7B"
+def rag_answer(
+    query: str,
+    embed_model: SentenceTransformer,
+    texts: list[str],
+    embeddings: np.ndarray,
+    llm: PreTrainedModel,
+    tokenizer: PreTrainedTokenizerBase,
+    k: int = 3,
+    max_new_tokens: int = 500,
+) -> tuple[str, list[tuple[str, float]]]:
+    search_results = search(query, embed_model, texts, embeddings, k)
+    messages = build_messages(query, search_results)
+    answer = generate_answer(messages, llm, tokenizer, max_new_tokens)
+    return answer, search_results
+
+
+LLM_NAME = "Qwen/Qwen3-4B"
 tokenizer = AutoTokenizer.from_pretrained(LLM_NAME)
 llm = AutoModelForCausalLM.from_pretrained(LLM_NAME)
 
@@ -161,9 +177,17 @@ for query in queries:
     print()
 
 
-handmade_results = [(srd_spells[0], 0.58)]
+answer, results = rag_answer(
+    query="Quanti danni fa una palla di fuoco?",
+    embed_model=embed_model,
+    texts=srd_spells,
+    embeddings=srd_embeddings,
+    llm=llm,
+    tokenizer=tokenizer
+)
 
-messages = build_messages("Quanti danni fa una palla di fuoco?", search_results=handmade_results)
-answer = generate_answer(messages=messages, model=llm, tokenizer=tokenizer)
 
+for text, score in results:
+    print(f"{score:.3f}  {text.splitlines()[0]}")
+print()
 print(answer)
