@@ -3,25 +3,13 @@
 import numpy as np
 from rag_dnd_project.embeddings import load_embed_model, embed_texts
 from rag_dnd_project.ingestion.corpus import srd_spells
+from rag_dnd_project.retrieval.vector_search import search
 from sentence_transformers import SentenceTransformer
 from transformers import AutoModelForCausalLM, AutoTokenizer, PreTrainedModel, PreTrainedTokenizerBase
 
 
-
 embed_model = load_embed_model()
 srd_embeddings = embed_texts(embed_model=embed_model, texts=srd_spells)
-
-
-def search(query: str, embed_model: SentenceTransformer, texts: list[str], embeddings: np.ndarray, k: int = 3) -> list[tuple[str, float]]:
-
-    embedded_query = embed_texts(embed_model=embed_model, texts=query)
-
-    similarities = embeddings @ embedded_query
-    indexes = np.argsort(similarities)[::-1][:k]
-
-    search_results = [(texts[i], float(similarities[i])) for i in indexes]
-
-    return search_results
 
 
 SYSTEM_PROMPT = """Sei un assistente di Dungeons & Dragons, segui le seguenti regole:
