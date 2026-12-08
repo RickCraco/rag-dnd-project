@@ -1,3 +1,5 @@
+"""Rank texts by similarity to a query, using the dot product of normalized embeddings."""
+
 import numpy as np
 from sentence_transformers import SentenceTransformer
 from rag_dnd_project.embeddings import embed_texts

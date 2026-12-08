@@ -1,3 +1,6 @@
+"""Spell texts from the D&D System Reference Document 5.1 (Wizards of the Coast), licensed under CC BY 4.0:
+https://creativecommons.org/licenses/by/4.0/"""
+
 srd_spells = [
     (
         "Fireball\n"

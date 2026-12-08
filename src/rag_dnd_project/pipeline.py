@@ -4,47 +4,13 @@ import numpy as np
 from rag_dnd_project.embeddings import load_embed_model, embed_texts
 from rag_dnd_project.ingestion.corpus import srd_spells
 from rag_dnd_project.retrieval.vector_search import search
+from rag_dnd_project.generation.llm import load_llm_model, build_messages, generate_answer
 from sentence_transformers import SentenceTransformer
-from transformers import AutoModelForCausalLM, AutoTokenizer, PreTrainedModel, PreTrainedTokenizerBase
+from transformers import PreTrainedModel, PreTrainedTokenizerBase
 
 
 embed_model = load_embed_model()
 srd_embeddings = embed_texts(embed_model=embed_model, texts=srd_spells)
-
-
-SYSTEM_PROMPT = """Sei un assistente di Dungeons & Dragons, segui le seguenti regole:
-
-1. Rispondi usando solo le informazioni presenti negli ESTRATTI forniti.
-2. Se gli ESTRATTI NON contengono la risposta dillo esplicitamente, ma riporta ugualmente le informazioni pertinenti che contengono con il loro numero.
-3. Indica il numero dell'ESTRATTO da cui prendi l'informazione.
-4. Rispondi sempre in italiano."""
-
-
-def build_messages(query: str, search_results: list[tuple[str, float]]) -> list[dict[str, str]]:
-    excerpts = "\n".join(f"[{i}] {text}" for i, (text, _) in enumerate(search_results, start=1))
-    user_content = f"Estratti:\n{excerpts}\n\nDomanda: {query}"
-
-    return [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": user_content},
-    ]
-
-
-def generate_answer(
-    messages: list[dict[str, str]],
-    model: PreTrainedModel,
-    tokenizer: PreTrainedTokenizerBase,
-    max_new_tokens: int = 500,
-) -> str:
-    prompt_text = tokenizer.apply_chat_template(
-        messages, tokenize=False, add_generation_prompt=True, enable_thinking=False
-    )
-    inputs = tokenizer(prompt_text, return_tensors="pt").to(model.device)
-    output = model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False)
-
-    n = inputs["input_ids"].shape[1]
-    new_tokens = output[0, n:]
-    return tokenizer.decode(new_tokens, skip_special_tokens=True)
 
 
 def rag_answer(
@@ -63,9 +29,7 @@ def rag_answer(
     return answer, search_results
 
 
-LLM_NAME = "Qwen/Qwen3-4B"
-tokenizer = AutoTokenizer.from_pretrained(LLM_NAME)
-llm = AutoModelForCausalLM.from_pretrained(LLM_NAME)
+llm, tokenizer = load_llm_model()
 
 print(llm.dtype)
 print(llm.get_memory_footprint() / 1e9, "GB")
