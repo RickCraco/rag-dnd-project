@@ -7,7 +7,10 @@ authors = [
     { name = "Riccardo", email = "riccardocracolici43@gmail.com" }
 ]
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "numpy>=2.5.5",
+    "sentence-transformers>=6.3.0",
+]
 
 [project.scripts]
 rag-dnd-project = "rag_dnd_project:main"
