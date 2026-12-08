@@ -1,6 +1,7 @@
 """Compose retrieval and generation into a single RAG answer."""
 
 import numpy as np
+from rag_dnd_project.embeddings import load_embed_model, embed_texts
 from sentence_transformers import SentenceTransformer
 from transformers import AutoModelForCausalLM, AutoTokenizer, PreTrainedModel, PreTrainedTokenizerBase
 
@@ -86,13 +87,13 @@ srd_spells = [
 ]
 
 
-embed_model = SentenceTransformer("paraphrase-multilingual-MiniLM-L12-v2")
-srd_embeddings = embed_model.encode(srd_spells, normalize_embeddings=True)
+embed_model = load_embed_model()
+srd_embeddings = embed_texts(embed_model=embed_model, texts=srd_spells)
 
 
 def search(query: str, embed_model: SentenceTransformer, texts: list[str], embeddings: np.ndarray, k: int = 3) -> list[tuple[str, float]]:
 
-    embedded_query = embed_model.encode(query, normalize_embeddings=True)
+    embedded_query = embed_texts(embed_model=embed_model, texts=query)
 
     similarities = embeddings @ embedded_query
     indexes = np.argsort(similarities)[::-1][:k]
