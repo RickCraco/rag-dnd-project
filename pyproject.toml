@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.scripts]
-rag-dnd-project = "rag_dnd_project:main"
+rag-dnd-project = "rag_dnd_project.pipeline:main"
 
 [build-system]
 requires = ["uv_build>=0.12.23,<0.13.0"]

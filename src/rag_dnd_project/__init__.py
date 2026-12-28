@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from rag-dnd-project!")
+"""RAG assistant that answers questions about the D&D rules."""
