@@ -1,13 +1,16 @@
 """Compose retrieval and generation into a single RAG answer."""
 
 import numpy as np
+from pathlib import Path
+from rag_dnd_project.ingestion.chunking import split_spells
+from rag_dnd_project.ingestion.srd_pdf import load_spells_text
 from rag_dnd_project.embeddings import load_embed_model, embed_texts
-from rag_dnd_project.ingestion.corpus import srd_spells
 from rag_dnd_project.retrieval.vector_search import search
 from rag_dnd_project.generation.llm import load_llm_model, build_messages, generate_answer
 from sentence_transformers import SentenceTransformer
 from transformers import PreTrainedModel, PreTrainedTokenizerBase
 
+FILE_PATH = Path("data/srd_5.1.pdf")
 
 def rag_answer(
     query: str,
@@ -26,8 +29,11 @@ def rag_answer(
 
 
 def main() -> None:
+    spells = load_spells_text(FILE_PATH)
+    spells_list = split_spells(spells)
+
     embed_model = load_embed_model()
-    srd_embeddings = embed_texts(embed_model=embed_model, texts=srd_spells)
+    srd_embeddings = embed_texts(embed_model=embed_model, texts=spells_list)
     llm, tokenizer = load_llm_model()
 
     print(llm.dtype)
@@ -43,7 +49,7 @@ def main() -> None:
 
     for query in queries:
         print(query)
-        search_results = search(query, embed_model, srd_spells, srd_embeddings)
+        search_results = search(query, embed_model, spells_list, srd_embeddings)
         for text, score in search_results:
             print(f"  {score:.3f}  {text.splitlines()[0]}")
         print()
@@ -51,7 +57,7 @@ def main() -> None:
     answer, results = rag_answer(
         query="Quanti danni fa una palla di fuoco?",
         embed_model=embed_model,
-        texts=srd_spells,
+        texts=spells_list,
         embeddings=srd_embeddings,
         llm=llm,
         tokenizer=tokenizer,
