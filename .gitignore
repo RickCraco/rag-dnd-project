@@ -12,3 +12,7 @@ wheels/
 
 # Downloaded data
 data/
+
+
+# Env
+.env

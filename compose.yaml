@@ -1,0 +1,15 @@
+services:
+  postgresql:
+    image: pgvector/pgvector:1.0.0-pg18
+    environment:
+      POSTGRES_USER: riccardo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: rag_dnd
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgresql_data:/var/lib/postgresql
+
+
+volumes:
+  postgresql_data:
