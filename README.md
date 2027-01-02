@@ -11,13 +11,15 @@ Everything runs locally on the CPU, with open models and no API keys.
 ## How it works
 
 ```
-SRD PDF ──► 319 spells ──► embeddings ──┐
-                                        ├──► 3 most similar texts ──► prompt ──► LLM ──► answer
-question ────────────────► embedding ───┘
+Ingestion (once):   SRD PDF ──► 319 spells ──► embeddings ──► PostgreSQL + pgvector
+                                                                       │
+Every question:     question ──► embedding ──► 3 most similar texts ◄──┘
+                                                        │
+                                                        └──► prompt ──► LLM ──► answer
 ```
 
-1. **Ingestion:** the text is extracted from the SRD PDF, cleaned and split into one text per spell. Each spell is turned into an embedding, a vector that represents its meaning.
-2. **Retrieval:** the question is embedded with the same model, and the 3 most similar spells are selected.
+1. **Ingestion:** the text is extracted from the SRD PDF, cleaned and split into one text per spell. Each spell is turned into an embedding, a vector that represents its meaning. Texts and embeddings are saved in PostgreSQL, so this step runs only once.
+2. **Retrieval:** the question is embedded with the same model, and the database returns the 3 most similar spells, using the pgvector extension.
 3. **Generation:** the LLM receives the question and the 3 texts, and writes the answer.
 
 | Role | Model |
@@ -30,20 +32,41 @@ question ────────────────► embedding ───
 You need:
 
 - [Git](https://git-scm.com/) and [uv](https://docs.astral.sh/uv/), which also installs the right Python version
+- [Docker](https://docs.docker.com/get-started/get-docker/) with Docker Compose, running, for the database
 - about 11 GB of free RAM for the two models (developed on a 16 GB laptop)
 - about 12 GB of free disk space for models and libraries
 
 ```bash
 git clone https://github.com/RickCraco/rag-dnd-project.git
 cd rag-dnd-project
+cp .env.example .env
+```
+
+Open `.env` and choose your own password. Then start the database and download the SRD:
+
+```bash
+docker compose up -d
 mkdir data
 curl -L -o data/srd_5.1.pdf https://media.wizards.com/2023/downloads/dnd/SRD_CC_v5.1.pdf
-uv run rag-dnd-project
 ```
 
 On Windows PowerShell, use `curl.exe` instead of `curl`.
 
-The first run downloads the libraries and about 10 GB of models. Every run currently recomputes the embeddings of all the spells, which takes more than 5 minutes on an Intel i7-11800H, and the answer takes a few more minutes.
+Save the spells in the database. This is needed only once, and again if the texts or the embedding model change:
+
+```bash
+uv run python -m rag_dnd_project.ingestion.indexing
+```
+
+Finally, run the demo:
+
+```bash
+uv run rag-dnd-project
+```
+
+The first time, these two commands also download the libraries and about 10 GB of models. On an Intel i7-11800H the ingestion takes more than 5 minutes, and each answer takes a few minutes.
+
+`docker compose down` stops the database and keeps the data. Adding `-v` deletes the data too, and the ingestion has to be run again.
 
 ## Example
 
@@ -81,9 +104,12 @@ Retrieval is measured on 20 questions in Italian, each paired with the spells ne
 
 ```
 src/rag_dnd_project/
+├── config.py                     # settings read from the .env file
+├── database.py                   # chunks table and database connection
 ├── embeddings.py                 # embedding model, shared by ingestion and retrieval
 ├── ingestion/srd_pdf.py          # extracts and cleans the text of the SRD PDF
 ├── ingestion/chunking.py         # splits the text into one chunk per spell
+├── ingestion/indexing.py         # runs the ingestion and saves the chunks in the database
 ├── ingestion/corpus.py           # 6 spells copied by hand, from the first version
 ├── evaluation/questions.py       # questions with the expected spells
 ├── evaluation/metrics.py         # hit rate of the retrieval
@@ -96,11 +122,10 @@ src/rag_dnd_project/
 
 - It only knows the spells of the SRD 5.1, not the monsters, items or general rules.
 - The questions are written in the code: there is no way to type your own yet.
-- Embeddings are kept in memory and recomputed at every run.
 - Answers are slow, because the LLM runs on the CPU.
 - Retrieval is measured on 20 questions only, and the quality of the answers is still checked by hand.
 
-Next steps: a database to store texts and embeddings, automated tests, and an evaluation of the answers.
+Next steps: the full SRD 5.1 instead of the spells only, automated tests, and an evaluation of the answers.
 
 ## License and attribution
 
