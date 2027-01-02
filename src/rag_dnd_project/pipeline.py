@@ -4,7 +4,7 @@ from sqlalchemy import Engine
 from rag_dnd_project.config import Settings
 from rag_dnd_project.database import get_engine
 from rag_dnd_project.embeddings import load_embed_model
-from rag_dnd_project.retrieval.vector_search import search
+from rag_dnd_project.retrieval.vector_search import search, check_embed_model
 from rag_dnd_project.generation.llm import load_llm_model, build_messages, generate_answer
 from sentence_transformers import SentenceTransformer
 from transformers import PreTrainedModel, PreTrainedTokenizerBase
@@ -27,6 +27,8 @@ def rag_answer(
 
 def main() -> None:
     engine = get_engine(Settings())
+
+    check_embed_model(engine)
 
     embed_model = load_embed_model()
     llm, tokenizer = load_llm_model()
