@@ -1,4 +1,4 @@
-import numpy as np
+from sqlalchemy import Engine
 from sentence_transformers import SentenceTransformer
 from rag_dnd_project.retrieval.vector_search import search
 
@@ -18,15 +18,14 @@ def is_hit(search_results: list[tuple[str, float]], expected: list[str]) -> bool
 def hit_rate(
     questions: list[tuple[str, list[str]]],
     embed_model: SentenceTransformer,
-    texts: list[str],
-    embeddings: np.ndarray,
+    engine: Engine,
     k: int = 3
     ) -> float:
 
     successes = 0
 
     for question in questions:
-        search_results = search(question[0], embed_model, texts, embeddings, k)
+        search_results = search(question[0], embed_model, engine, k)
         hitted = is_hit(search_results, expected=question[1])
 
         if hitted is False:
